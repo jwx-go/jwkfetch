@@ -127,6 +127,16 @@ Options that configure HTTP fetch policy work for both `NewClient` and
 | `WithHTTPClient(c)` | Override the `*http.Client` used for fetches (default: `DefaultHTTPClient()` — 30s timeout, 5-redirect cap, HTTPS→HTTP redirect-hop block, dedicated transport with no `HTTP_PROXY`/`HTTPS_PROXY` inheritance, TLS 1.2 floor; the initial URL scheme is not checked — plaintext `http://` is contacted as-is) |
 | `WithMaxBodySize(n)` | Maximum response body bytes (default: 10 MB) |
 | `WithParseOptions(...)` | `jwk.ParseOption` values passed through to `jwk.Parse` |
+| `WithPublicKeysOnly(true)` | Return supported public asymmetric keys only; omit private, symmetric, and unsupported keys (default: false) |
+
+`WithPublicKeysOnly(true)` applies to both `Client` and `Cache`. It removes parsed private asymmetric keys and
+symmetric `oct` keys. It also removes every unsupported-key placeholder because the original member values may
+contain private material, including RSA, EC, OKP, symmetric, or AKP private parameters. The option keeps supported
+public asymmetric keys and preserves set-level fields. A successful refresh that contains no remaining keys replaces
+the cached set with an empty set. The default remains false so callers can continue fetching private and symmetric
+sets intentionally. If filtering is needed and a custom key has a non-comparable Go type, the fetch returns an error
+instead of calling a JWK set removal method that may panic. Custom asymmetric key implementations must expose private
+parameters through `Key.Field` and report private status through `jwk.AsymmetricKey.IsPrivate`.
 
 `Client`-only:
 

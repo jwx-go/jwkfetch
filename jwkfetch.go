@@ -105,10 +105,11 @@ const defaultMaxRedirects = 5
 // HTTPClient implementation via WithHTTPClient, you are responsible
 // for applying the Whitelist to redirect targets yourself.
 type Client struct {
-	httpClient   HTTPClient
-	whitelist    Whitelist
-	maxBodySize  int64
-	parseOptions []jwk.ParseOption
+	httpClient     HTTPClient
+	whitelist      Whitelist
+	maxBodySize    int64
+	parseOptions   []jwk.ParseOption
+	publicKeysOnly bool
 	// initErr captures construction-time misconfiguration that the
 	// current NewClient signature cannot return. Fetch checks this
 	// first and returns the error on every call. A future release
@@ -160,6 +161,8 @@ func NewClient(options ...ClientOption) *Client {
 			c.maxBodySize = option.MustGet[int64](opt)
 		case identParseOptions{}:
 			c.parseOptions = option.MustGet[[]jwk.ParseOption](opt)
+		case identPublicKeysOnly{}:
+			c.publicKeysOnly = option.MustGet[bool](opt)
 		}
 	}
 
@@ -294,6 +297,12 @@ func (c *Client) Fetch(ctx context.Context, u string) (jwk.Set, error) {
 	set, err := jwk.Parse(buf, c.parseOptions...)
 	if err != nil {
 		return nil, ParseError{URL: u, Err: err}
+	}
+	if c.publicKeysOnly {
+		set, err = filterPublicKeys(set)
+		if err != nil {
+			return nil, ParseError{URL: u, Err: err}
+		}
 	}
 	return set, nil
 }
