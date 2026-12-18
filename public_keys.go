@@ -15,7 +15,8 @@ func filterPublicKeys(set jwk.Set) (jwk.Set, error) {
 	}
 	needsRemoval := false
 	var nonComparable string
-	for i := 0; i < filtered.Len(); i++ {
+	n := filtered.Len()
+	for i := range n {
 		key, ok := filtered.Key(i)
 		if !ok {
 			continue

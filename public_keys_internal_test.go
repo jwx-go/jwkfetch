@@ -10,6 +10,7 @@ import (
 
 type nonComparableJWK struct {
 	jwk.Key
+
 	privateField []byte
 }
 
