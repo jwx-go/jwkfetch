@@ -36,7 +36,8 @@ type CacheOption interface {
 
 // GlobalFetchOption is an option that configures HTTP fetch policy
 // and applies to both Client and Cache construction. Values returned
-// by WithHTTPClient, WithMaxBodySize, and WithParseOptions satisfy
+// by WithHTTPClient, WithMaxBodySize, WithParseOptions, and
+// WithPublicKeysOnly satisfy
 // GlobalFetchOption, and therefore satisfy both ClientOption and
 // CacheOption.
 type GlobalFetchOption interface {
@@ -67,6 +68,7 @@ type (
 	identHTTPClient     struct{}
 	identMaxBodySize    struct{}
 	identParseOptions   struct{}
+	identPublicKeysOnly struct{}
 	identWhitelist      struct{}
 	identWaitReady      struct{}
 	identResourceOption struct{}
@@ -118,6 +120,18 @@ func WithMaxBodySize(n int64) GlobalFetchOption {
 // NewCache.
 func WithParseOptions(opts ...jwk.ParseOption) GlobalFetchOption {
 	return &globalFetchOption{option.New(identParseOptions{}, opts)}
+}
+
+// WithPublicKeysOnly filters fetched sets to supported public asymmetric
+// keys. The default is false, which preserves retrieval of private and
+// symmetric keys. Unsupported key placeholders are removed because their
+// raw entries cannot be safely classified as public. Valid for both
+// NewClient and NewCache. A fetched set that needs filtering but contains a
+// non-comparable custom key returns an error rather than risking a panic.
+// Custom asymmetric key implementations must expose private parameters via
+// Key.Field and report private status accurately through jwk.AsymmetricKey.
+func WithPublicKeysOnly(enabled bool) GlobalFetchOption {
+	return &globalFetchOption{option.New(identPublicKeysOnly{}, enabled)}
 }
 
 // WithWhitelist configures the URL allowlist consulted by

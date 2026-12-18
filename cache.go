@@ -49,17 +49,19 @@ import (
 // contain credentials in userinfo or query strings that must not
 // appear in logs. See the package doc for the full statement.
 type Cache struct {
-	httpClient   HTTPClient
-	maxBodySize  int64
-	parseOptions []jwk.ParseOption
-	ctrl         httprc.Controller
+	httpClient     HTTPClient
+	maxBodySize    int64
+	parseOptions   []jwk.ParseOption
+	publicKeysOnly bool
+	ctrl           httprc.Controller
 }
 
 // transformer converts an HTTP response to a jwk.Set. It is used
 // internally by Cache.Register and is not part of the public API.
 type transformer struct {
-	parseOptions []jwk.ParseOption
-	maxBodySize  int64
+	parseOptions   []jwk.ParseOption
+	maxBodySize    int64
+	publicKeysOnly bool
 }
 
 func (t transformer) Transform(_ context.Context, res *http.Response) (jwk.Set, error) {
@@ -81,6 +83,12 @@ func (t transformer) Transform(_ context.Context, res *http.Response) (jwk.Set, 
 	set, err := jwk.Parse(buf, t.parseOptions...)
 	if err != nil {
 		return nil, ParseError{URL: u, Err: err}
+	}
+	if t.publicKeysOnly {
+		set, err = filterPublicKeys(set)
+		if err != nil {
+			return nil, ParseError{URL: u, Err: err}
+		}
 	}
 
 	return set, nil
@@ -104,6 +112,8 @@ func NewCache(ctx context.Context, client *httprc.Client, options ...CacheOption
 			c.maxBodySize = option.MustGet[int64](opt)
 		case identParseOptions{}:
 			c.parseOptions = option.MustGet[[]jwk.ParseOption](opt)
+		case identPublicKeysOnly{}:
+			c.publicKeysOnly = option.MustGet[bool](opt)
 		}
 	}
 
@@ -138,8 +148,9 @@ func (c *Cache) Register(ctx context.Context, u string, options ...RegisterOptio
 	resourceOptions = append(resourceOptions, httprc.WithHTTPClient(httpClient))
 
 	r, err := httprc.NewResource[jwk.Set](u, &transformer{
-		parseOptions: c.parseOptions,
-		maxBodySize:  c.maxBodySize,
+		parseOptions:   c.parseOptions,
+		maxBodySize:    c.maxBodySize,
+		publicKeysOnly: c.publicKeysOnly,
 	}, resourceOptions...)
 	if err != nil {
 		return fmt.Errorf(`failed to create httprc.Resource: %w`, err)
