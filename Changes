@@ -1,10 +1,14 @@
 Changes
 =======
 
-v4.0.5 UNRELEASED
+v4.1.0 29 December 2026
+  * Add `WithPublicKeysOnly`, an opt-in option for `NewClient` and `NewCache`
+    that filters fetched sets to supported public asymmetric keys. It is off
+    by default.
   * Bump `github.com/lestrrat-go/httprc/v3` to v3.0.7 and
     `github.com/lestrrat-go/httpcc` to v1.0.2, which fix a panic when a
     `Cache-Control` directive has an empty value, such as `max-age=`.
+    (GHSA-v6wv-pg8g-r3g5)
 
 v4.0.4 24 July 2026
   * Bump `github.com/lestrrat-go/jwx/v4` to v4.2.0.
