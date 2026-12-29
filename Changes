@@ -1,6 +1,11 @@
 Changes
 =======
 
+v4.0.5 UNRELEASED
+  * Bump `github.com/lestrrat-go/httprc/v3` to v3.0.7 and
+    `github.com/lestrrat-go/httpcc` to v1.0.2, which fix a panic when a
+    `Cache-Control` directive has an empty value, such as `max-age=`.
+
 v4.0.4 24 July 2026
   * Bump `github.com/lestrrat-go/jwx/v4` to v4.2.0.
 
